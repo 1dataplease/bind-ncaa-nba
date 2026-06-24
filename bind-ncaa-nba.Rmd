@@ -1,0 +1,84 @@
+---
+title: "bind-ncaa-nba"
+author: "tw"
+date: "2026-06-24"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+library(here)
+library(tictoc)
+library(bigrquery)
+library(dplyr)
+library(stringr) #str_detect, str_sub
+library(tidyr) #replacena
+options(scipen = 999)
+library(readr) #readr::read_tsv
+library(collapse) #fill in missing names where claim outside of encounter
+library(purrr) #to read all tabs
+library(readxl) #read xl
+library(openxlsx) #create xl w sheets
+library(fuzzyjoin) # for join where df$key in df2$key-3,-2-1,+1
+library(data.table) #faster than fuzzyjoin
+# library(DescTools) #Range not what needed
+# options(gargle_oob_default = TRUE) #does this help cache?
+# options(connectionObserver = NULL) #doesnt work
+
+write_list_to_xlsx <- function(x, sheet_names, file_name) {
+  # Basic checks
+  if (length(x) != length(sheet_names)) {
+    stop("Length of x and sheet_names must match.")
+  }
+  wb <- createWorkbook()
+  for (i in seq_along(x)) {
+    df <- x[[i]]
+    sheet <- sheet_names[[i]]
+    addWorksheet(wb, sheet)
+    # Write as Excel table
+    writeDataTable(
+      wb, sheet, df,
+      startRow = 1, startCol = 1,
+      tableStyle = "None" #TableStyleMedium2 is blue+white
+    )
+    # Auto column widths
+    setColWidths(
+      wb, sheet,
+      cols = 1:ncol(df),
+      widths = "auto"
+    )
+  }
+  saveWorkbook(wb, file_name, overwrite = TRUE)
+}
+```
+
+#read ncaa08-26
+
+```{r}
+ncaa0 = readxl::read_excel('0 inputs//torvik cleaned.xlsx')
+
+
+```
+
+#read nba08-26 -> career
+
+```{r}
+nba0 = readr::read_csv('0 inputs//nba_comprehensive_stats_08_to_25.csv')
+
+
+## join 2 career not year. need to get a peak lebron or 2-yr rapm to predict
+# nba1 = nba0 %>% 
+#   group_by()
+
+```
+
+#join
+
+```{r}
+both = left_join(ncaa0, nba0, by=c('player'='PLAYER_NAME')) %>% 
+  distinct()
+
+writexl::write_xlsx(both, '1 outputs\\why join wrong.xlsx')
+
+```
+
+
